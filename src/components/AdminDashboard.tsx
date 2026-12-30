@@ -547,6 +547,14 @@ export function AdminDashboard({
                     <Download className="w-4 h-4" />
                     Export CSV
                   </button>
+                  <a
+                    href="/netdesk-isp.html"
+                    download="netdesk-isp.html"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download HTML
+                  </a>
                   <button
                     type="button"
                     onClick={openAddModal}

@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetDesk ISP — Customer Management</title>
+  <meta name="description" content="Standalone ISP customer management console with Firebase Firestore sync, Support Admin read-only portal, zone filter, search, and CSV import/export." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', '"Noto Sans Bengali"', 'system-ui', 'sans-serif'],
+            sans: ['"DM Sans"', '"Noto Sans Bengali"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: "DM Sans", "Noto Sans Bengali", system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    h1, h2, h3, h4 { font-family: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="fixed bottom-5 right-5 z-50 pointer-events-none"></div>
+
+  <script type="module">
+    const DEFAULT_FIREBASE_CONFIG = {
+  "projectId": "vibrant-mix-htpdm",
+  "appId": "1:917969821918:web:cbb85152fbd2c44f44e24f",
+  "apiKey": "AIzaSyATvITQczbWvK5ZuRwZ-Gw3pqQOiQQeLDc",
+  "authDomain": "vibrant-mix-htpdm.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-d16497cf-366d-470b-bea6-a0e9142b6b9d",
+  "storageBucket": "vibrant-mix-htpdm.firebasestorage.app",
+  "messagingSenderId": "917969821918",
+  "measurementId": "",
+  "oAuthClientId": "917969821918-bd4e5vm7s46vtcsmoq8kp92bnf6k9l5i.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
+};
+    const SEED_CUSTOMERS = [{"id":"cust_kr009","name":"Abdul.Rohim","phone":"01708696300","username":"kr009","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr208","name":"abjal jumadar","phone":"01339230576","username":"kr208","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr218","name":"abjal shekh","phone":"01705884000","username":"kr218","zone":"Kobirpur mor","password":""},{"id":"cust_kr227","name":"abul khan","phone":"01337926086","username":"kr227","zone":"Munti bari","password":""},{"id":"cust_kr257","name":"abul shikdar","phone":"01733593117","username":"kr257","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr193","name":"ajahar potndar","phone":"01812567028","username":"kr193","zone":"Kajikenda giram","password":""},{"id":"cust_kr72","name":"ajijul","phone":"01741573128","username":"kr72","zone":"Munti bari","password":""},{"id":"cust_kr184","name":"akash","phone":"01310896772","username":"kr184","zone":"faker grem","password":""},{"id":"cust_kr145","name":"AKK Office","phone":"01321232744","username":"kr145","zone":"Monsura bad","password":""},{"id":"cust_kr135","name":"akmal","phone":"01322664425","username":"kr135","zone":"Nota khula","password":""},{"id":"cust_kr260","name":"Akmal","phone":"01881856917","username":"kr260","zone":"Nota khula","password":""},{"id":"cust_kr30","name":"akmal kha","phone":"01312826284","username":"kr30","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr156","name":"akttar","phone":"01613157401","username":"kr156","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr250","name":"ala matbar","phone":"01772132104","username":"kr250","zone":"Rustum pur","password":""},{"id":"cust_kr26","name":"alek sheikh","phone":"01325631234","username":"kr26","zone":"faker hat","password":""},{"id":"cust_kr214","name":"Ali azom","phone":"01607252215","username":"kr214","zone":"Kajikenda giram","password":""},{"id":"cust_kr268","name":"All amin","phone":"01617853934","username":"kr268","zone":"Nota khula","password":""},{"id":"cust_kr261","name":"almach sikdar","phone":"01674643906","username":"kr261","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr695","name":"am","phone":"01816368858","username":"kr695","zone":"Kobirpur mor","password":""},{"id":"cust_kr56","name":"aminur","phone":"01775143012","username":"kr56","zone":"Monsura bad","password":""},{"id":"cust_kr294","name":"Amjad bissas","phone":"01889306918","username":"kr294","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr196","name":"Amjad fokir","phone":"01821495215","username":"kr196","zone":"Bogoman hat","password":""},{"id":"cust_kr25","name":"Amjad mollik","phone":"01833218627","username":"kr25","zone":"Bogoman hat","password":""},{"id":"cust_kr221","name":"anik vai","phone":"01790730038","username":"kr221","zone":"Nota khula","password":""},{"id":"cust_kr310","name":"anoyar","phone":"01321692662","username":"kr310","zone":"Monsura bad","password":""},{"id":"cust_kr197","name":"Anoyar sheikh","phone":"01861748977","username":"kr197","zone":"burir gat","password":""},{"id":"cust_kr23","name":"arifa aktar","phone":"01816368801","username":"kr23","zone":"kobirpur","password":""},{"id":"cust_kr74","name":"azad","phone":"01883335823","username":"kr74","zone":"faker hat","password":""},{"id":"cust_kr33","name":"azhar","phone":"01745670847","username":"kr33","zone":"faker hat","password":""},{"id":"cust_kr307","name":"Badsha","phone":"01850361810","username":"kr307","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr293","name":"Baharul islam","phone":"01311740772","username":"kr293","zone":"Rustum pur","password":""},{"id":"cust_kr305","name":"Bayzid","phone":"01893032348","username":"kr305","zone":"Rustum pur","password":""},{"id":"cust_fakerhat","name":"BDCN office ( free)","phone":"01322859988","username":"Fakerhat","zone":"faker hat","password":""},{"id":"cust_kr0010","name":"billal dokan","phone":"01750123944","username":"kr0010","zone":"faker hat","password":""},{"id":"cust_kr39","name":"Billal sorkar","phone":"01939455721","username":"kr39","zone":"Narar tek","password":""},{"id":"cust_kr147","name":"Bokkar","phone":"01727125350","username":"kr147","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr238","name":"Dola sordan","phone":"01305834607","username":"kr238","zone":"Shofir gat upar kolony","password":""},{"id":"cust_duronto2","name":"Durnto 2","phone":"01700000000","username":"duronto2","zone":"Kajikenda giram","password":""},{"id":"cust_kr75","name":"elish","phone":"01601410379","username":"kr75","zone":"Munti bari","password":""},{"id":"cust_kr274","name":"Eliyash","phone":"01734103069","username":"kr274","zone":"burir gat","password":""},{"id":"cust_kr201","name":"eliyash sheikh","phone":"01794163043","username":"kr201","zone":"Monsura bad","password":""},{"id":"cust_kr301","name":"eshita","phone":"01729486863","username":"kr301","zone":"Rustum pur","password":""},{"id":"cust_kr14","name":"farhan store","phone":"01867794166","username":"kr14","zone":"Kobirpur mor","password":""},{"id":"cust_kr289","name":"Faruk ahamed","phone":"01758024225","username":"kr289","zone":"Munti bari vata","password":""},{"id":"cust_kr001","name":"FDA OFFICE","phone":"01741720208","username":"kr001","zone":"faker hat","password":""},{"id":"cust_kr76","name":"fela","phone":"01937401612","username":"kr76","zone":"Munti bari","password":""},{"id":"cust_kr252","name":"forhad mirda","phone":"01845830989","username":"kr252","zone":"Kobirpur mor","password":""},{"id":"cust_kr248","name":"Gono kollayn office","phone":"01710792202","username":"kr248","zone":"Bogoman hat","password":""},{"id":"cust_kr308","name":"gopal","phone":"01733467590","username":"kr308","zone":"Munti bari","password":""},{"id":"cust_kr68","name":"harun gazi","phone":"01714858708","username":"kr68","zone":"gajir tek","password":""},{"id":"cust_kr95","name":"hasan","phone":"01851478752","username":"kr95","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr303","name":"Hasem","phone":"01330447952","username":"kr303","zone":"Munti bari","password":""},{"id":"cust_kr161","name":"hasib","phone":"01357314002","username":"kr161","zone":"Munti bari","password":""},{"id":"cust_kr199","name":"Hat sosaiti","phone":"01701675857","username":"kr199","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr191","name":"Haytu","phone":"01771316427","username":"kr191","zone":"faker hat","password":""},{"id":"cust_kr29","name":"hero","phone":"01718096894","username":"kr29","zone":"kobirpur","password":""},{"id":"cust_kr183","name":"iddis","phone":"01337052183","username":"kr183","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr120","name":"Imran khan","phone":"01949306879","username":"kr120","zone":"Munti bari vata","password":""},{"id":"cust_kr283","name":"Jafor shekh","phone":"01319929641","username":"kr283","zone":"Monsura bad","password":""},{"id":"cust_kr181","name":"Jahanara begom","phone":"01799603724","username":"kr181","zone":"Monsura bad","password":""},{"id":"cust_kr203","name":"Jahid shikdar","phone":"01759124720","username":"kr203","zone":"burir gat","password":""},{"id":"cust_kr42","name":"Jakir","phone":"01898222991","username":"kr42","zone":"faker hat","password":""},{"id":"cust_kr272","name":"Joinddin","phone":"01615488041","username":"kr272","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr190","name":"jolil bepari","phone":"01340546961","username":"kr190","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr299","name":"Joru kha","phone":"01950566687","username":"kr299","zone":"ganar tek","password":""},{"id":"cust_kr267","name":"Josim","phone":"01783343843","username":"kr267","zone":"babur miyar kolini","password":""},{"id":"cust_kr266","name":"Julhash sordar","phone":"01728731015","username":"kr266","zone":"faker hat","password":""},{"id":"cust_kr73","name":"kajem","phone":"01757365243","username":"kr73","zone":"kobirpur","password":""},{"id":"cust_kr280","name":"Kalam khan","phone":"01760243456","username":"kr280","zone":"Shofir gat","password":""},{"id":"cust_kr244","name":"Kalam molla","phone":"01860939689","username":"kr244","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr295","name":"kalam molla","phone":"01766509279","username":"kr295","zone":"Munti bari","password":""},{"id":"cust_kr311","name":"Kamal","phone":"01309691452","username":"kr311","zone":"Rustum pur","password":""},{"id":"cust_kr275","name":"Kauchar","phone":"01607250293","username":"kr275","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr228","name":"Kauyom","phone":"01839537963","username":"kr228","zone":"Munti bari","password":""},{"id":"cust_kr242","name":"khairul islam","phone":"01733654823","username":"kr242","zone":"burir gat","password":""},{"id":"cust_kr300","name":"kobir munsi","phone":"01768901942","username":"kr300","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr45","name":"kobirpur high school","phone":"01610044200","username":"kr45","zone":"kobirpur","password":""},{"id":"cust_kr284","name":"kolpona","phone":"01607840335","username":"kr284","zone":"Munti bari","password":""},{"id":"cust_kr306","name":"Kuddus bissash","phone":"01881966878","username":"kr306","zone":"Nota khula","password":""},{"id":"cust_kr178","name":"Kuddus shek","phone":"01745330588","username":"kr178","zone":"Bogoman hat","password":""},{"id":"cust_kr71","name":"lablu","phone":"01751292230","username":"kr71","zone":"Monsura bad","password":""},{"id":"cust_kr304","name":"Liton","phone":"01888183217","username":"kr304","zone":"Munti bari","password":""},{"id":"cust_kr247","name":"Liton sheikh","phone":"01796107265","username":"kr247","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr64","name":"lutfar","phone":"01783276326","username":"kr64","zone":"Riya Jodi morer age","password":""},{"id":"cust_kr138","name":"Lutfar munsy","phone":"01607251825","username":"kr138","zone":"Monsura bad","password":""},{"id":"cust_kr202","name":"Lutfor sheikh","phone":"01865902478","username":"kr202","zone":"burir gat","password":""},{"id":"cust_kr108","name":"Ma.Manodin molla","phone":"01935619148","username":"kr108","zone":"Kajikenda giram","password":""},{"id":"cust_kr277","name":"Mamun","phone":"01326385915","username":"kr277","zone":"Notun hat","password":""},{"id":"cust_kr36","name":"mamun","phone":"01650045521","username":"kr36","zone":"faker hat","password":""},{"id":"cust_kr194","name":"manoyor","phone":"01840646564","username":"kr194","zone":"gajir tek","password":""},{"id":"cust_kr237","name":"masud dukadar","phone":"01747017241","username":"kr237","zone":"Munti bari","password":""},{"id":"cust_kr220","name":"MD ahad hosen","phone":"01739063978","username":"kr220","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr176","name":"Md Atik","phone":"01709829330","username":"kr176","zone":"Narar tek","password":""},{"id":"cust_kr179","name":"Md Lavlu","phone":"","username":"kr179","zone":"Kajikenda giram","password":""},{"id":"cust_kr204","name":"md liton","phone":"01739403598","username":"kr204","zone":"Bogoman hat","password":""},{"id":"cust_kr278","name":"MD masud khan","phone":"01776451093","username":"kr278","zone":"Monsura bad","password":""},{"id":"cust_kr217","name":"MD masud shak","phone":"01829526355","username":"kr217","zone":"Munti bari","password":""},{"id":"cust_kr137","name":"Md nuru munsi","phone":"01726321996","username":"kr137","zone":"Kajikenda giram","password":""},{"id":"cust_kr40","name":"MD Sakil","phone":"01789534408","username":"kr40","zone":"Nota khula","password":""},{"id":"cust_kr131","name":"Md. Anoyar","phone":"01732603789","username":"kr131","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr002","name":"Md. Sakil","phone":"01849320814","username":"Kr002","zone":"faker grem","password":""},{"id":"cust_kr133","name":"md.Abadul Rohim","phone":"01320310047","username":"kr133","zone":"seken mollar dangi","password":""},{"id":"cust_kr126","name":"Md.Acorudin","phone":"01324932200","username":"kr126","zone":"Kajikenda giram","password":""},{"id":"cust_kr169","name":"Md.Alamin","phone":"01714281295","username":"kr169","zone":"Munti bari","password":""},{"id":"cust_kr97","name":"Md.Alamin","phone":"01794000417","username":"kr97","zone":"burir gat","password":""},{"id":"cust_kr159","name":"Md.Aliakbar","phone":"01307501309","username":"kr159","zone":"Munti bari","password":""},{"id":"cust_kr171","name":"Md.Alogir Shak","phone":"01734426063","username":"kr171","zone":"Bogoman hat","password":""},{"id":"cust_kr59","name":"Md.Anis bepari","phone":"01860046953","username":"kr59","zone":"Kobirpur mor","password":""},{"id":"cust_kr139","name":"Md.Asad gyan","phone":"01626291550","username":"kr139","zone":"Monsura bad","password":""},{"id":"cust_kr175","name":"Md.Ashik dinar","phone":"01748992182","username":"kr175","zone":"Kajikenda giram","password":""},{"id":"cust_kr130","name":"Md.Aziz sortar","phone":"01335607773","username":"kr130","zone":"faker hat","password":""},{"id":"cust_kr128","name":"Md.Bachu Shak","phone":"01757220184","username":"kr128","zone":"Munti bari","password":""},{"id":"cust_kr123","name":"Md.fijddin sardar","phone":"01777113577","username":"kr123","zone":"Kobirpur mor","password":""},{"id":"cust_kr86","name":"Md.Fisal.patadar","phone":"01763947286","username":"kr86","zone":"Narar tek","password":""},{"id":"cust_kr99","name":"Md.Forid shak","phone":"01715818795","username":"kr99","zone":"Notun hat","password":""},{"id":"cust_kr141","name":"Md.Forid Sikdar","phone":"01313534457","username":"kr141","zone":"Kajikenda giram","password":""},{"id":"cust_kr15","name":"Md.Hanif vai","phone":"01733431637","username":"kr15","zone":"faker hat","password":""},{"id":"cust_kr162","name":"Md.Hasan poramanik","phone":"01811449921","username":"kr162","zone":"Riya Jodi morer age","password":""},{"id":"cust_kr90","name":"Md.Imran.Sarder","phone":"01778406758","username":"kr90","zone":"kobirpur","password":""},{"id":"cust_kr112","name":"Md.Islam khan","phone":"01772078014","username":"kr112","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr94","name":"Md.ismal khan","phone":"01705666245","username":"kr94","zone":"Rustum pur","password":""},{"id":"cust_kr52","name":"Md.Iunus kaka","phone":"01717159586","username":"kr52","zone":"kobirpur","password":""},{"id":"cust_kr166","name":"Md.Jakir pattadar","phone":"01782209193","username":"kr166","zone":"faker hat","password":""},{"id":"cust_kr142","name":"Md.Jhorul Shak","phone":"01307947324","username":"kr142","zone":"burir gat","password":""},{"id":"cust_kr287","name":"Md.jsim shak","phone":"01317915495","username":"kr287","zone":"Munti bari","password":""},{"id":"cust_kr158","name":"Md.Kalam mola","phone":"01310376467","username":"kr158","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr127","name":"Md.Kalam molla","phone":"01322493946","username":"kr127","zone":"burir gat","password":""},{"id":"cust_kr152","name":"Md.Kasem molla","phone":"01877020173","username":"kr152","zone":"Munti bari","password":""},{"id":"cust_kr106","name":"Md.kharu jomadar","phone":"01616716215","username":"kr106","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr101","name":"Md.kobbat bapari","phone":"01728779436","username":"kr101","zone":"faker hat","password":""},{"id":"cust_kr88","name":"Md.Lokman fokir","phone":"01796745477","username":"kr88","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr004","name":"Md.makbul","phone":"01632335963","username":"kr004","zone":"faker hat","password":""},{"id":"cust_kr83","name":"Md.Manik","phone":"01709154960","username":"kr83","zone":"Monsura bad","password":""},{"id":"cust_kr140","name":"Md.Mannan Bapari","phone":"01310879925","username":"kr140","zone":"burir gat","password":""},{"id":"cust_kr122","name":"Md.Mijanur khan","phone":"01723693366","username":"kr122","zone":"seken mollar dangi","password":""},{"id":"cust_kr005","name":"Md.Mohasin.","phone":"01720029004","username":"kr005","zone":"faker hat","password":""},{"id":"cust_kr170","name":"Md.Monir shak","phone":"01827564053","username":"kr170","zone":"Bogoman hat","password":""},{"id":"cust_kr007","name":"Md.Morat telikom","phone":"01799175076","username":"kr007","zone":"faker hat","password":""},{"id":"cust_kr149","name":"Md.Nahid","phone":"01727688805","username":"kr149","zone":"Kajikenda giram","password":""},{"id":"cust_kr102","name":"Md.Naim deyan","phone":"01848235417","username":"kr102","zone":"Munti bari","password":""},{"id":"cust_kr79","name":"Md.Nijam shak","phone":"01871447097","username":"kr79","zone":"Narar tek","password":""},{"id":"cust_kr129","name":"Md.Nobin Siktar","phone":"01625220045","username":"kr129","zone":"Narar tek","password":""},{"id":"cust_kr006","name":"Md.palas","phone":"01518464244","username":"kr006","zone":"faker hat","password":""},{"id":"cust_kr003","name":"Md.Rahul","phone":"01780182512","username":"kr003","zone":"Kobirpur mor","password":""},{"id":"cust_kr28","name":"md.rakib hossain","phone":"01330133281","username":"kr28","zone":"Munti bari vata","password":""},{"id":"cust_kr16","name":"Md.Ripon vai","phone":"01732983130","username":"kr16","zone":"Kobirpur mor","password":""},{"id":"cust_kr167","name":"Md.Riyan islam","phone":"01740765369","username":"kr167","zone":"Munti bari","password":""},{"id":"cust_kr82","name":"Md.Robiul","phone":"01307066158","username":"kr82","zone":"Monsura bad","password":""},{"id":"cust_kr168","name":"Md.Rofikh","phone":"01887184041","username":"kr168","zone":"Narar tek","password":""},{"id":"cust_kr174","name":"Md.Rokman bisas","phone":"01323195345","username":"kr174","zone":"Bogoman hat","password":""},{"id":"cust_dfn128162j","name":"Md.Rokman Kha","phone":"01732128162","username":"DFN128162J","zone":"Shofir gat","password":""},{"id":"cust_kr93","name":"Md.Romjan poramanik","phone":"01313933541","username":"kr93","zone":"Narar tek","password":""},{"id":"cust_kr160","name":"Md.Sabbir hosen","phone":"01873714926","username":"kr160","zone":"Bogoman hat","password":""},{"id":"cust_kr150","name":"Md.Sahid","phone":"01759995589","username":"kr150","zone":"Kajikenda giram","password":""},{"id":"cust_kr121","name":"Md.Sahiedul","phone":"01868847099","username":"kr121","zone":"kobirpur","password":""},{"id":"cust_kr100","name":"Md.Sajahan poramanik","phone":"01763644783","username":"kr100","zone":"burir gat","password":""},{"id":"cust_kr110","name":"Md.Sakad molla","phone":"01721468331","username":"kr110","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr113","name":"Md.Sakib khan","phone":"01300213359","username":"kr113","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr114","name":"Md.Sakibul shak","phone":"01756449346","username":"kr114","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr151","name":"Md.Samocu Shak","phone":"01317297785","username":"kr151","zone":"kobirpur","password":""},{"id":"cust_kr125","name":"Md.Saruf","phone":"01866166747","username":"kr125","zone":"Monsura bad","password":""},{"id":"cust_kr132","name":"Md.Shahin","phone":"01609575279","username":"kr132","zone":"Kobirpur mor","password":""},{"id":"cust_kr118","name":"Md.Shak aiyob","phone":"01730933841","username":"kr118","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr148","name":"Md.Sharif","phone":"01682453829","username":"kr148","zone":"Kajikenda giram","password":""},{"id":"cust_kr105","name":"Md.Shidul","phone":"01729614873","username":"kr105","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr84","name":"Md.Sohidul.","phone":"01728668517","username":"kr84","zone":"Rustum pur","password":""},{"id":"cust_kr136","name":"Md.Sorif Sorter","phone":"01304003269","username":"kr136","zone":"Kobirpur mor","password":""},{"id":"cust_kr77","name":"Md.Sujon","phone":"01849689888","username":"kr77","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr89","name":"Md.Sujon khan","phone":"01870433562","username":"kr89","zone":"Monsura bad","password":""},{"id":"cust_kr96","name":"Md.Sunamiya","phone":"01726960523","username":"kr96","zone":"Rustum pur","password":""},{"id":"cust_kr173","name":"Md.Suruj khan","phone":"01754115298","username":"kr173","zone":"Bogoman hat","password":""},{"id":"cust_kr164","name":"Md.Topazal","phone":"01753654739","username":"kr164","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr104","name":"Md.Uzzal.khan","phone":"01889326733","username":"kr104","zone":"burir gat","password":""},{"id":"cust_kr276","name":"Mijan","phone":"01754316160","username":"kr276","zone":"Narar tek","password":""},{"id":"cust_kr309","name":"Mijan mastar","phone":"01758328589","username":"kr309","zone":"Monsura bad","password":""},{"id":"cust_kr241","name":"mijaz","phone":"01741295886","username":"kr241","zone":"burir gat","password":""},{"id":"cust_kr298","name":"Miraj dukandar","phone":"01315598223","username":"kr298","zone":"Munti bari vata","password":""},{"id":"cust_kr292","name":"Miraz dukandar","phone":"01778435171","username":"kr292","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr282","name":"Mojafor","phone":"01617166435","username":"kr282","zone":"Munti bari","password":""},{"id":"cust_kr230","name":"Mojid shak","phone":"01747584337","username":"kr230","zone":"Narar tek","password":""},{"id":"cust_kr205","name":"moklesh molla","phone":"01763972453","username":"kr205","zone":"Shofir gat","password":""},{"id":"cust_kr269","name":"Monnaf","phone":"01613617613","username":"kr269","zone":"faker hat","password":""},{"id":"cust_kr271","name":"Mosarof","phone":"01758816219","username":"kr271","zone":"faker hat","password":""},{"id":"cust_kr144","name":"Mosarof.pal","phone":"01792671799","username":"kr144","zone":"burir gat","password":""},{"id":"cust_kr270","name":"Mosto membar","phone":"01750161871","username":"kr270","zone":"Kobirpur mor","password":""},{"id":"cust_kr236","name":"motalef","phone":"01744656215","username":"kr236","zone":"Munti bari","password":""},{"id":"cust_kr285","name":"Ms.khaleda begom","phone":"01830900491","username":"kr285","zone":"Munti bari","password":""},{"id":"cust_kr87","name":"Ms.Rabiya.aktar","phone":"01924736347","username":"kr87","zone":"Narar tek","password":""},{"id":"cust_kr233","name":"murad","phone":"01732482210","username":"kr233","zone":"burir gat","password":""},{"id":"cust_kr189","name":"NABIN SHEIKH","phone":"01795887033","username":"kr189","zone":"burir gat","password":""},{"id":"cust_kr211","name":"naimul islam","phone":"01714595764","username":"kr211","zone":"kobirpur","password":""},{"id":"cust_kr302","name":"Nayem","phone":"01768701526","username":"kr302","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr60","name":"nazma begum","phone":"01719288593","username":"kr60","zone":"Nota khula","password":""},{"id":"cust_kr232","name":"nojrul islam","phone":"01742451258","username":"kr232","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr32","name":"NUR IALAM","phone":"01754368341","username":"kr32","zone":"kobirpur","password":""},{"id":"cust_kr44","name":"NUR IALAM","phone":"01762217691","username":"kr44","zone":"kobirpur","password":""},{"id":"cust_kr117","name":"Nur islam","phone":"01746731974","username":"kr117","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr279","name":"Nurddin jumadar","phone":"01764266167","username":"kr279","zone":"Rustum pur","password":""},{"id":"cust_kr212","name":"nurislam","phone":"01700623473","username":"kr212","zone":"Kajikenda giram","password":""},{"id":"cust_kr186","name":"obaidul hok","phone":"01709000056","username":"kr186","zone":"faker grem","password":""},{"id":"cust_kr48","name":"ohed mia","phone":"01751640629","username":"kr48","zone":"faker hat","password":""},{"id":"cust_kr19","name":"OMI","phone":"01724196111","username":"kr19","zone":"Monsura bad","password":""},{"id":"cust_kr222","name":"PALASH","phone":"01888007822","username":"kr222","zone":"seken mollar dangi","password":""},{"id":"cust_kr500","name":"Polli biddut","phone":"01718149402","username":"kr500","zone":"faker hat","password":""},{"id":"cust_kr253","name":"Poran fokir","phone":"01760783963","username":"kr253","zone":"Monsura bad","password":""},{"id":"cust_kr206","name":"Rabbi","phone":"01748500659","username":"kr206","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr273","name":"Rahman","phone":"01820549826","username":"kr273","zone":"faker grem","password":""},{"id":"cust_kr288","name":"Rahman","phone":"01306869063","username":"kr288","zone":"Munti bari","password":""},{"id":"cust_kr109","name":"Rajib","phone":"01720594353","username":"kr109","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr215","name":"Rajib","phone":"01322859987","username":"kr215","zone":"Kajikenda giram","password":""},{"id":"cust_kr0011","name":"Rajib sekh","phone":"01335880373","username":"kr0011","zone":"kobirpur","password":""},{"id":"cust_kr200","name":"Raju","phone":"01624680181","username":"kr200","zone":"Munti bari","password":""},{"id":"cust_kr213","name":"Rakib","phone":"01301001303","username":"kr213","zone":"Kajikenda giram","password":""},{"id":"cust_kr41","name":"rakib sosaity","phone":"01837685755","username":"kr41","zone":"faker hat","password":""},{"id":"cust_kr258","name":"Rasel","phone":"01886206526","username":"kr258","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr55","name":"rasel seken","phone":"01319962083","username":"kr55","zone":"kobirpur","password":""},{"id":"cust_kr17","name":"rashed","phone":"01888593993","username":"kr17","zone":"seken mollar dangi","password":""},{"id":"cust_kr163","name":"Rashed kha","phone":"01745123625","username":"kr163","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr51","name":"Ratul","phone":"01603294110","username":"kr51","zone":"Surap khar dangi","password":""},{"id":"cust_kr35","name":"razzak dukanba","phone":"01756940383","username":"kr35","zone":"faker hat","password":""},{"id":"cust_kr188","name":"rifat","phone":"01778765199","username":"kr188","zone":"Monsura bad","password":""},{"id":"cust_kr69","name":"Riyajoddin","phone":"01745877396","username":"kr69","zone":"Riya Jodi morer age","password":""},{"id":"cust_kr226","name":"Robiul","phone":"01724246510","username":"kr226","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr256","name":"Rohman","phone":"01607005914","username":"kr256","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr146","name":"Romjan","phone":"01722200842","username":"kr146","zone":"Monsura bad","password":""},{"id":"cust_kr70","name":"roshid molla","phone":"01731644190","username":"kr70","zone":"kobirpur","password":""},{"id":"cust_kr66","name":"Rosid shak","phone":"01795699220","username":"kr66","zone":"Surap khar dangi","password":""},{"id":"cust_kr27","name":"rozina","phone":"01869047806","username":"kr27","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr31","name":"sagor","phone":"01316098379","username":"Kr31","zone":"faker hat","password":""},{"id":"cust_kr61","name":"sagor molla","phone":"01312919817","username":"kr61","zone":"faker hat","password":""},{"id":"cust_kr182","name":"Sahadot","phone":"01845098817","username":"kr182","zone":"burir gat","password":""},{"id":"cust_kr91","name":"Saheb Ali","phone":"01749184972","username":"kr91","zone":"Shofir gat upar kolony","password":""},{"id":"cust_kr62","name":"sahin","phone":"01795467355","username":"kr62","zone":"Nota khula","password":""},{"id":"cust_kr1910","name":"Sajib kh","phone":"01826351478","username":"kr1910","zone":"faker hat","password":""},{"id":"cust_kr2__","name":"Sakib","phone":"01768701525","username":"kr2..","zone":"ganar tek","password":""},{"id":"cust_kr296","name":"Salam","phone":"01316181134","username":"kr296","zone":"Mohon miyar puraton hat","password":""},{"id":"cust_kr249","name":"Salam sordar","phone":"01302515449","username":"kr249","zone":"Monsura bad","password":""},{"id":"cust_kr195","name":"salauddin","phone":"01619173016","username":"kr195","zone":"Shofir gat","password":""},{"id":"cust_kr180","name":"Salma.akthar","phone":"01829145036","username":"kr180","zone":"Kajikenda giram","password":""},{"id":"cust_kr20","name":"SDI office","phone":"01322898021","username":"kr20","zone":"Bogoman hat","password":""},{"id":"cust_kr103","name":"shak sogir","phone":"01703455850","username":"kr103","zone":"burir gat","password":""},{"id":"cust_kr116","name":"shak uonus","phone":"01756121349","username":"kr116","zone":"Nota khula","password":""},{"id":"cust_kr251","name":"sheikh abul","phone":"01731100143","username":"kr251","zone":"Monsura bad","password":""},{"id":"cust_kr254","name":"sheikh eliyash","phone":"01744894058","username":"kr254","zone":"Riya Jodi morer age","password":""},{"id":"cust_kr49","name":"sheikh kauchar","phone":"01736981552","username":"kr49","zone":"Mohon miyar notun hat","password":""},{"id":"cust_kr263","name":"Sheikh sajahan","phone":"01739255617","username":"kr263","zone":"Rustum pur","password":""},{"id":"cust_kr185","name":"shekh fojol","phone":"01320401089","username":"kr185","zone":"faker hat","password":""},{"id":"cust_kr281","name":"Shekh mosarof","phone":"01339236084","username":"kr281","zone":"Shofir gat","password":""},{"id":"cust_kr243","name":"shekh rojjob","phone":"01774187764","username":"kr243","zone":"Munti bari","password":""},{"id":"cust_kr240","name":"Shofi","phone":"01727175869","username":"kr240","zone":"burir gat","password":""},{"id":"cust_kr245","name":"shofi dukadar","phone":"01866589706","username":"kr245","zone":"burir gat","password":""},{"id":"cust_kr172","name":"silem khan","phone":"01306986662","username":"kr172","zone":"Munti bari","password":""},{"id":"cust_kr46","name":"siraz","phone":"01725011168","username":"kr46","zone":"kobirpur","password":""},{"id":"cust_kr67","name":"siyam","phone":"01867848591","username":"kr67","zone":"kobirpur","password":""},{"id":"cust_kr264","name":"Sohid","phone":"01642819352","username":"kr264","zone":"Nota khola.basa giram","password":""},{"id":"cust_kr155","name":"sohid dukandar","phone":"01799391387","username":"kr155","zone":"kobirpur","password":""},{"id":"cust_kr229","name":"sohid kha","phone":"01795321784","username":"kr229","zone":"Narar tek","password":""},{"id":"cust_kr286","name":"Sohid mistiri","phone":"01771991748","username":"kr286","zone":"Munti bari","password":""},{"id":"cust_kr38","name":"Sohid mollik","phone":"01725779580","username":"kr38","zone":"Nota khula","password":""},{"id":"cust_kr297","name":"Soro mirda","phone":"01720646574","username":"kr297","zone":"kobirpur","password":""},{"id":"cust_kr259","name":"sukur all","phone":"01323823175","username":"kr259","zone":"gajir tek","password":""},{"id":"cust_kr58","name":"sukura ali","phone":"01768874736","username":"kr58","zone":"seken mollar dangi","password":""},{"id":"cust_kr216","name":"suruj molla","phone":"01613256284","username":"kr216","zone":"Munti bari vata","password":""},{"id":"cust_kr143","name":"Taijddin bissas","phone":"01783325225","username":"kr143","zone":"burir gat","password":""},{"id":"cust_kr37","name":"tamin","phone":"01772077303","username":"kr37","zone":"kobirpur","password":""},{"id":"cust_kr22","name":"Toyob","phone":"01345664490","username":"kr22","zone":"faker hat","password":""},{"id":"cust_kr13","name":"ujjal","phone":"01770248908","username":"kr13","zone":"faker hat","password":""},{"id":"cust_kr265","name":"Ujjol hosen","phone":"01339008915","username":"kr265","zone":"Narar tek","password":""},{"id":"cust_kr255","name":"Yahia khan","phone":"01746412166","username":"kr255","zone":"Bogoman hat","password":""},{"id":"cust_kr81","name":"yakub","phone":"01875659429","username":"kr81","zone":"faker hat","password":""},{"id":"cust_kr234","name":"younus bisash","phone":"01733619214","username":"kr234","zone":"Monsura bad","password":""},{"id":"cust_kr290","name":"zinna","phone":"01350317118","username":"kr290","zone":"Munti bari","password":""}];
+
+    const ADMIN_PASSWORD_SHA256 = '1608ac168d9efa8eec00ea041cb84b0296a27dec8367241a2965581fb1187827';
+    const CUSTOM_FB_KEY = 'netdesk_isp_custom_firebase_config_v1';
+    const CUSTOMERS_CACHE_KEY = 'netdesk_isp_customers_cache_v1';
+    const SUPPORT_CACHE_KEY = 'netdesk_isp_support_admins_cache_v1';
+    const SESSION_KEY = 'netdesk_isp_session_v1';
+
+    /* ---------------------------------------------------------------------- */
+    /*  Helpers (Escaping, SHA-256 with pure-JS fallback for file://, CSV)    */
+    /* ---------------------------------------------------------------------- */
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Pure-JS SHA-256 fallback so login works even when opened via file://
+    function sha256Fallback(ascii) {
+      function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length';
+      let result = '';
+      const words = [], asciiBitLength = ascii[lengthProperty] * 8;
+      const hash = [], k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while ((ascii[lengthProperty] % 64) - 56) ascii += '\x00';
+      for (let i = 0; i < ascii[lengthProperty]; i++) {
+        const j = ascii.charCodeAt(i);
+        if (j >> 8) return '';
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
+      words[words[lengthProperty]] = asciiBitLength;
+      for (let j = 0; j < words[lengthProperty]; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 =
+            hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 =
+            (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? '0' : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const bytes = new TextEncoder().encode(str);
+          const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        } catch {}
+      }
+      return sha256Fallback(unescape(encodeURIComponent(str)));
+    }
+
+    function makeCustomerId(username, fallback) {
+      const cleaned = String(username || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 100);
+      if (cleaned) return 'cust_' + cleaned;
+      return 'cust_' + String(fallback || Date.now().toString(36)).replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+
+    function makeSupportId(phone) {
+      const cleaned = String(phone || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 40);
+      return 'sup_' + (cleaned || Date.now().toString(36));
+    }
+
+    function sortCustomers(list) {
+      return [...list].sort(
+        (a, b) =>
+          a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) ||
+          a.username.localeCompare(b.username, 'en', { sensitivity: 'base' })
+      );
+    }
+
+    function generatePin() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function splitCsvLine(line) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          out.push(cur.trim()); cur = '';
+        } else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseCsvCustomers(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '').trim();
+      if (!clean) return [];
+      const lines = clean.split(/\r?\n/).filter((l) => l.trim());
+      if (!lines.length) return [];
+      const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const hasHeader = headers.includes('name') || headers.includes('username') || headers.includes('mobile') || headers.includes('phone');
+      let nameIdx = 0, phoneIdx = 1, userIdx = 2, zoneIdx = 3, passIdx = 4;
+      if (hasHeader) {
+        const find = (arr) => headers.findIndex((h) => arr.includes(h));
+        if (find(['name', 'full name', 'customer name']) !== -1) nameIdx = find(['name', 'full name', 'customer name']);
+        if (find(['mobile', 'phone', 'phone number', 'mobile number']) !== -1) phoneIdx = find(['mobile', 'phone', 'phone number', 'mobile number']);
+        if (find(['username', 'pppoe username', 'user', 'id']) !== -1) userIdx = find(['username', 'pppoe username', 'user', 'id']);
+        if (find(['zone', 'area', 'location']) !== -1) zoneIdx = find(['zone', 'area', 'location']);
+        passIdx = find(['password', 'pin', '6-digit password', 'login pin']);
+      }
+      const rows = hasHeader ? lines.slice(1) : lines;
+      const used = new Set();
+      const result = [];
+      rows.forEach((line, i) => {
+        const c = splitCsvLine(line);
+        const name = (c[nameIdx] || '').trim();
+        const phone = (c[phoneIdx] || '').trim();
+        const username = (c[userIdx] || '').trim();
+        const zone = (c[zoneIdx] || '').trim() || 'Unassigned';
+        const rawPass = passIdx !== -1 ? (c[passIdx] || '').trim() : '';
+        if (!name && !username) return;
+        let id = makeCustomerId(username, 'row_' + (i + 1));
+        let n = 2;
+        while (used.has(id)) { id = id.replace(/_\d+$/, '') + '_' + n++; }
+        used.add(id);
+        result.push({
+          id,
+          name: (name || username).slice(0, 120),
+          phone: /^$|^[0-9+\-\s()]{5,25}$/.test(phone) ? phone : '',
+          username: (username || 'user_' + (i + 1)).slice(0, 64),
+          zone: zone.slice(0, 100),
+          password: /^[0-9]{6}$/.test(rawPass) ? rawPass : '',
+        });
+      });
+      return sortCustomers(result);
+    }
+
+    function toCsv(list) {
+      const esc = (v) => (/[",\n\r]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v);
+      return ['Name,Mobile,Username,Zone', ...list.map((c) => [c.name, c.phone, c.username, c.zone].map(esc).join(','))].join('\n');
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /*  Local Storage Helpers                                                  */
+    /* ---------------------------------------------------------------------- */
+    function readLocalCustomers() {
+      try {
+        const raw = localStorage.getItem(CUSTOMERS_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return sortCustomers(parsed);
+        }
+      } catch {}
+      saveLocalCustomers(SEED_CUSTOMERS);
+      return sortCustomers(SEED_CUSTOMERS);
+    }
+
+    function saveLocalCustomers(list) {
+      try { localStorage.setItem(CUSTOMERS_CACHE_KEY, JSON.stringify(list)); } catch {}
+    }
+
+    function readLocalSupports() {
+      try {
+        const raw = localStorage.getItem(SUPPORT_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        }
+      } catch {}
+      return [];
+    }
+
+    function saveLocalSupports(list) {
+      try { localStorage.setItem(SUPPORT_CACHE_KEY, JSON.stringify(list)); } catch {}
+    }
+
+    function getActiveFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_FB_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.apiKey && p.projectId && p.appId && p.authDomain) return { config: p, isCustom: true };
+        }
+      } catch {}
+      return { config: DEFAULT_FIREBASE_CONFIG, isCustom: false };
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /*  Optional Firebase Firestore v10 CDN Connection                        */
+    /* ---------------------------------------------------------------------- */
+    let fbMod = null;
+    let fbApp = null;
+    let db = null;
+    let unsubCustomers = null;
+    let unsubSupports = null;
+
+    async function initFirestore() {
+      cleanupListeners();
+      try {
+        const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+        fbMod = fsMod;
+        if (fbApp) {
+          try { await appMod.deleteApp(fbApp); } catch {}
+        }
+        const { config } = getActiveFirebaseConfig();
+        fbApp = appMod.initializeApp(config);
+        db = config.firestoreDatabaseId
+          ? fsMod.getFirestore(fbApp, config.firestoreDatabaseId)
+          : fsMod.getFirestore(fbApp);
+        return true;
+      } catch (err) {
+        console.warn('Firebase CDN unavailable, running in localStorage mode:', err);
+        db = null;
+        return false;
+      }
+    }
+
+    function cleanupListeners() {
+      if (typeof unsubCustomers === 'function') { try { unsubCustomers(); } catch {} unsubCustomers = null; }
+      if (typeof unsubSupports === 'function') { try { unsubSupports(); } catch {} unsubSupports = null; }
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /*  Application State                                                     */
+    /* ---------------------------------------------------------------------- */
+    const state = {
+      session: (() => {
+        try { const r = sessionStorage.getItem(SESSION_KEY); return r ? JSON.parse(r) : null; } catch { return null; }
+      })(),
+      customers: readLocalCustomers(),
+      supportAdmins: readLocalSupports(),
+      syncMode: 'local-fallback',
+      activeTab: 'customers',
+      searchQuery: '',
+      selectedZone: 'ALL',
+      pageSize: 100,
+      currentPage: 1,
+      loginError: '',
+      loginBusy: false,
+      showLoginPass: false,
+      revealedSupportIds: new Set(),
+      toastTimer: null,
+    };
+
+    function showToast(msg) {
+      const root = document.getElementById('toast-root');
+      if (!root) return;
+      root.innerHTML = `<div class="bg-slate-900 text-white text-sm px-4 py-3 rounded-lg shadow-lg max-w-sm pointer-events-auto">${escapeHtml(msg)}</div>`;
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => { root.innerHTML = ''; }, 3200);
+    }
+
+    async function connectLiveSync() {
+      const ok = await initFirestore();
+      if (!ok || !db || !fbMod) {
+        state.syncMode = 'local-fallback';
+        render();
+        return;
+      }
+      const { collection, query, limit, onSnapshot } = fbMod;
+
+      unsubCustomers = onSnapshot(
+        query(collection(db, 'customers'), limit(1000)),
+        (snap) => {
+          const rows = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            rows.push({
+              id: docSnap.id,
+              name: d.name || '',
+              phone: d.phone || '',
+              username: d.username || '',
+              zone: d.zone || '',
+              password: d.password || '',
+            });
+          });
+          if (rows.length > 0) {
+            state.customers = sortCustomers(rows);
+            saveLocalCustomers(state.customers);
+            state.syncMode = 'firestore-live';
+          } else {
+            state.customers = readLocalCustomers();
+            state.syncMode = 'firestore-empty';
+          }
+          render();
+        },
+        (err) => {
+          console.warn('Firestore customer listener fallback:', err);
+          state.customers = readLocalCustomers();
+          state.syncMode = 'local-fallback';
+          render();
+        }
+      );
+
+      unsubSupports = onSnapshot(
+        query(collection(db, 'support_admins'), limit(200)),
+        (snap) => {
+          const rows = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            rows.push({
+              id: docSnap.id,
+              phone: d.phone || '',
+              password: d.password || '',
+              createdAt: d.createdAt || new Date().toISOString(),
+            });
+          });
+          rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          state.supportAdmins = rows;
+          saveLocalSupports(rows);
+          if (state.session && state.session.role === 'admin') render();
+        },
+        () => {
+          state.supportAdmins = readLocalSupports();
+        }
+      );
+    }
+
+    async function verifyLogin(identifierRaw, passwordRaw) {
+      const id = identifierRaw.trim();
+      const pw = passwordRaw.trim();
+      if (!id || !pw) return { ok: false, error: 'Please enter both your Phone Number / Username and Password.' };
+
+      if (id === 'admin') {
+        const hash = await sha256Hex(pw);
+        if (hash === ADMIN_PASSWORD_SHA256) return { ok: true, role: 'admin' };
+        return { ok: false, error: 'Incorrect admin password.' };
+      }
+
+      // Check Firestore support_admins first
+      let matchedSup = null;
+      if (db && fbMod) {
+        try {
+          const { collection, query, where, limit, getDocs } = fbMod;
+          const sq = query(collection(db, 'support_admins'), where('phone', '==', id), limit(1));
+          const snap = await getDocs(sq);
+          if (!snap.empty) {
+            const d = snap.docs[0].data();
+            matchedSup = { id: snap.docs[0].id, phone: d.phone || '', password: d.password || '', createdAt: d.createdAt || '' };
+          }
+        } catch {}
+      }
+      if (!matchedSup) {
+        matchedSup = readLocalSupports().find((s) => s.phone.trim() === id) || null;
+      }
+      if (matchedSup) {
+        if (matchedSup.password === pw) return { ok: true, role: 'support', supportPhone: matchedSup.phone };
+        return { ok: false, error: 'Incorrect 6-digit password. Please try again.' };
+      }
+
+      return { ok: false, error: 'Invalid phone number or 6-digit password.' };
+    }
+
+    async function saveCustomerRecord(id, data) {
+      const record = { id, name: data.name, phone: data.phone, username: data.username, zone: data.zone, password: data.password || '' };
+      state.customers = sortCustomers([...state.customers.filter((c) => c.id !== id), record]);
+      saveLocalCustomers(state.customers);
+      if (db && fbMod) {
+        try {
+          await fbMod.setDoc(fbMod.doc(db, 'customers', id), {
+            name: record.name, phone: record.phone, username: record.username, zone: record.zone, password: record.password,
+          });
+          showToast(`Saved ${record.name} to Firestore.`);
+          return;
+        } catch {}
+      }
+      showToast(`Saved ${record.name} locally.`);
+    }
+
+    async function removeCustomerRecord(id, name) {
+      state.customers = state.customers.filter((c) => c.id !== id);
+      saveLocalCustomers(state.customers);
+      if (db && fbMod) {
+        try {
+          await fbMod.deleteDoc(fbMod.doc(db, 'customers', id));
+          showToast(`Deleted ${name} from Firestore.`);
+          return;
+        } catch {}
+      }
+      showToast(`Deleted ${name} locally.`);
+    }
+
+    async function saveSupportRecord(phone, password) {
+      const id = makeSupportId(phone);
+      const existing = state.supportAdmins.find((s) => s.id === id);
+      const createdAt = existing?.createdAt || new Date().toISOString();
+      const record = { id, phone, password, createdAt };
+      state.supportAdmins = [record, ...state.supportAdmins.filter((s) => s.id !== id)].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      saveLocalSupports(state.supportAdmins);
+      if (db && fbMod) {
+        try {
+          await fbMod.setDoc(fbMod.doc(db, 'support_admins', id), { phone, password, createdAt });
+          showToast(`Support Admin ${phone} saved to Firestore.`);
+          return;
+        } catch {}
+      }
+      showToast(`Support Admin ${phone} saved locally.`);
+    }
+
+    async function removeSupportRecord(id, phone) {
+      state.supportAdmins = state.supportAdmins.filter((s) => s.id !== id);
+      saveLocalSupports(state.supportAdmins);
+      if (db && fbMod) {
+        try {
+          await fbMod.deleteDoc(fbMod.doc(db, 'support_admins', id));
+          showToast(`Removed Support Admin ${phone}.`);
+          return;
+        } catch {}
+      }
+      showToast(`Removed Support Admin ${phone} locally.`);
+    }
+
+    async function bulkImportToCloud(records) {
+      const merged = new Map(state.customers.map((c) => [c.id, c]));
+      for (const r of records) merged.set(r.id, r);
+      state.customers = sortCustomers([...merged.values()]);
+      saveLocalCustomers(state.customers);
+
+      if (db && fbMod) {
+        try {
+          const CHUNK = 200;
+          for (let i = 0; i < records.length; i += CHUNK) {
+            const batch = fbMod.writeBatch(db);
+            for (const c of records.slice(i, i + CHUNK)) {
+              batch.set(fbMod.doc(db, 'customers', c.id), {
+                name: c.name, phone: c.phone, username: c.username, zone: c.zone, password: c.password || '',
+              });
+            }
+            await batch.commit();
+          }
+          state.syncMode = 'firestore-live';
+          showToast(`Imported ${records.length} customers into Firebase Firestore.`);
+          render();
+          return;
+        } catch (err) {
+          console.warn('Batch import failed:', err);
+        }
+      }
+      showToast(`Loaded ${records.length} customers locally.`);
+      render();
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /*  Modals                                                                */
+    /* ---------------------------------------------------------------------- */
+    function closeModal() {
+      const mr = document.getElementById('modal-root');
+      if (mr) mr.innerHTML = '';
+    }
+
+    function openCustomerModal(customer = null) {
+      const zones = [...new Set(state.customers.map((c) => c.zone))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+      const isEdit = Boolean(customer);
+      const mr = document.getElementById('modal-root');
+      mr.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45" id="modal-backdrop">
+          <div class="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-lg font-semibold text-slate-900">${isEdit ? 'Edit Customer' : 'Add New Customer'}</h2>
+              <button type="button" id="m-close" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">✕</button>
+            </div>
+            <form id="m-cust-form" class="p-6 space-y-4">
+              <div id="m-err" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700"></div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium text-slate-700">1. Name *</label>
+                <input id="f-name" type="text" required value="${escapeHtml(customer?.name || '')}" placeholder="e.g., Abdul.Rohim" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium text-slate-700">2. Phone Number <span class="text-xs text-slate-400 font-normal">(Optional)</span></label>
+                <input id="f-phone" type="tel" value="${escapeHtml(customer?.phone || '')}" placeholder="e.g., 01708696300" class="w-full h-10 px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1">
+                  <label class="text-sm font-medium text-slate-700">3. Username *</label>
+                  <input id="f-user" type="text" required value="${escapeHtml(customer?.username || '')}" placeholder="e.g., kr009" class="w-full h-10 px-3 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-sm font-medium text-slate-700">4. Zone *</label>
+                  <input id="f-zone" type="text" list="zones-list" required value="${escapeHtml(customer?.zone || '')}" placeholder="e.g., faker hat" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+                  <datalist id="zones-list">${zones.map((z) => `<option value="${escapeHtml(z)}"></option>`).join('')}</datalist>
+                </div>
+              </div>
+              <div class="pt-3 flex justify-end gap-2 border-t border-slate-200">
+                <button type="button" id="m-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Cancel</button>
+                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg">${isEdit ? 'Save Changes' : 'Save Customer'}</button>
+              </div>
+            </form>
+          </div>
+        </div>`;
+
+      mr.querySelector('#m-close').onclick = closeModal;
+      mr.querySelector('#m-cancel').onclick = closeModal;
+      mr.querySelector('#m-cust-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const name = mr.querySelector('#f-name').value.trim();
+        const phone = mr.querySelector('#f-phone').value.trim();
+        const username = mr.querySelector('#f-user').value.trim();
+        const zone = mr.querySelector('#f-zone').value.trim();
+        const errBox = mr.querySelector('#m-err');
+        if (!name || !username || !zone) {
+          errBox.textContent = 'Name, Username, and Zone are required.';
+          errBox.classList.remove('hidden'); return;
+        }
+        if (phone && !/^[0-9+\-\s()]{5,25}$/.test(phone)) {
+          errBox.textContent = 'Enter a valid phone number or leave blank.';
+          errBox.classList.remove('hidden'); return;
+        }
+        const id = isEdit ? customer.id : makeCustomerId(username);
+        await saveCustomerRecord(id, { name, phone, username, zone, password: customer?.password || '' });
+        closeModal();
+        render();
+      };
+    }
+
+    function openSupportModal(support = null) {
+      const isEdit = Boolean(support);
+      const mr = document.getElementById('modal-root');
+      mr.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-semibold text-slate-900">${isEdit ? 'Edit Support Admin' : 'Add Support'}</h2>
+                <p class="text-xs text-slate-500">Read-only access: view and search customer info only.</p>
+              </div>
+              <button type="button" id="m-close" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">✕</button>
+            </div>
+            <form id="m-sup-form" class="p-6 space-y-4">
+              <div id="m-err" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700"></div>
+              <div class="space-y-1">
+                <label class="text-sm font-medium text-slate-700">Phone Number *</label>
+                <input id="s-phone" type="tel" required ${isEdit ? 'readonly' : ''} value="${escapeHtml(support?.phone || '')}" placeholder="e.g., 017XXXXXXXX" class="w-full h-10 px-3 text-sm font-mono border border-slate-300 rounded-lg ${isEdit ? 'bg-slate-50 text-slate-600' : 'bg-white'} focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-sm font-medium text-slate-700">6-Digit Password *</label>
+                  <button type="button" id="s-gen" class="text-xs font-medium text-blue-700 hover:underline">Generate PIN</button>
+                </div>
+                <input id="s-pass" type="text" inputmode="numeric" maxlength="6" required value="${escapeHtml(support?.password || '')}" placeholder="6 digits (e.g., 123456)" class="w-full h-10 px-3 text-sm font-mono tracking-widest border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+              </div>
+              <div class="pt-3 flex justify-end gap-2 border-t border-slate-200">
+                <button type="button" id="m-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Cancel</button>
+                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg">${isEdit ? 'Update Support' : 'Create Support Admin'}</button>
+              </div>
+            </form>
+          </div>
+        </div>`;
+
+      mr.querySelector('#m-close').onclick = closeModal;
+      mr.querySelector('#m-cancel').onclick = closeModal;
+      mr.querySelector('#s-gen').onclick = () => { mr.querySelector('#s-pass').value = generatePin(); };
+      mr.querySelector('#s-pass').oninput = (e) => { e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 6); };
+      mr.querySelector('#m-sup-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const phone = mr.querySelector('#s-phone').value.trim();
+        const password = mr.querySelector('#s-pass').value.trim();
+        const errBox = mr.querySelector('#m-err');
+        if (!/^[0-9+\-\s()]{5,25}$/.test(phone)) {
+          errBox.textContent = 'Enter a valid phone number (5–25 digits).';
+          errBox.classList.remove('hidden'); return;
+        }
+        if (!/^[0-9]{6}$/.test(password)) {
+          errBox.textContent = 'Password must be exactly 6 digits.';
+          errBox.classList.remove('hidden'); return;
+        }
+        await saveSupportRecord(phone, password);
+        closeModal();
+        render();
+      };
+    }
+
+    function openFirebaseModal() {
+      const { config, isCustom } = getActiveFirebaseConfig();
+      const mr = document.getElementById('modal-root');
+      mr.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div class="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-semibold text-slate-900">Firebase Firestore Settings</h2>
+                <p class="text-xs text-slate-500">${isCustom ? 'Custom Firebase config active.' : 'Connected to default provisioned project.'}</p>
+              </div>
+              <button type="button" id="m-close" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">✕</button>
+            </div>
+            <form id="m-fb-form" class="p-6 space-y-3 overflow-y-auto">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="text-xs font-medium text-slate-700">projectId</label><input id="fb-proj" value="${escapeHtml(config.projectId || '')}" class="w-full h-9 px-2.5 text-xs font-mono border border-slate-300 rounded-lg"/></div>
+                <div><label class="text-xs font-medium text-slate-700">firestoreDatabaseId</label><input id="fb-db" value="${escapeHtml(config.firestoreDatabaseId || '')}" placeholder="(default)" class="w-full h-9 px-2.5 text-xs font-mono border border-slate-300 rounded-lg"/></div>
+                <div class="sm:col-span-2"><label class="text-xs font-medium text-slate-700">apiKey</label><input id="fb-key" value="${escapeHtml(config.apiKey || '')}" class="w-full h-9 px-2.5 text-xs font-mono border border-slate-300 rounded-lg"/></div>
+                <div><label class="text-xs font-medium text-slate-700">authDomain</label><input id="fb-auth" value="${escapeHtml(config.authDomain || '')}" class="w-full h-9 px-2.5 text-xs font-mono border border-slate-300 rounded-lg"/></div>
+                <div><label class="text-xs font-medium text-slate-700">appId</label><input id="fb-app" value="${escapeHtml(config.appId || '')}" class="w-full h-9 px-2.5 text-xs font-mono border border-slate-300 rounded-lg"/></div>
+              </div>
+              <div class="pt-3 flex items-center justify-between border-t border-slate-200">
+                <button type="button" id="fb-reset" class="text-xs font-medium text-slate-600 hover:text-slate-900">Reset to Default</button>
+                <div class="flex gap-2">
+                  <button type="button" id="m-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Close</button>
+                  <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg">Save &amp; Reconnect</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>`;
+      mr.querySelector('#m-close').onclick = closeModal;
+      mr.querySelector('#m-cancel').onclick = closeModal;
+      mr.querySelector('#fb-reset').onclick = async () => {
+        localStorage.removeItem(CUSTOM_FB_KEY);
+        closeModal();
+        await connectLiveSync();
+        showToast('Reset to default Firebase project.');
+      };
+      mr.querySelector('#m-fb-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const next = {
+          projectId: mr.querySelector('#fb-proj').value.trim(),
+          firestoreDatabaseId: mr.querySelector('#fb-db').value.trim() || undefined,
+          apiKey: mr.querySelector('#fb-key').value.trim(),
+          authDomain: mr.querySelector('#fb-auth').value.trim(),
+          appId: mr.querySelector('#fb-app').value.trim(),
+        };
+        if (!next.projectId || !next.apiKey || !next.authDomain || !next.appId) return;
+        localStorage.setItem(CUSTOM_FB_KEY, JSON.stringify(next));
+        closeModal();
+        await connectLiveSync();
+        showToast('Reconnected to Firebase project.');
+      };
+    }
+
+    function openImportCsvModal() {
+      const mr = document.getElementById('modal-root');
+      let pending = SEED_CUSTOMERS;
+      mr.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45">
+          <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-lg font-semibold text-slate-900">Import CSV to Firestore</h2>
+              <button type="button" id="m-close" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">✕</button>
+            </div>
+            <div class="p-6 space-y-4">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="csv-bundled" class="px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg">Use Built-in 272 Customers</button>
+                <label class="px-3 py-2 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg cursor-pointer">
+                  Upload CSV File
+                  <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden" />
+                </label>
+              </div>
+              <div id="csv-info" class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                Ready to import <strong>${pending.length}</strong> customer records.
+              </div>
+              <div class="pt-2 flex justify-end gap-2 border-t border-slate-200">
+                <button type="button" id="m-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Cancel</button>
+                <button type="button" id="csv-go" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg">Import Now</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      mr.querySelector('#m-close').onclick = closeModal;
+      mr.querySelector('#m-cancel').onclick = closeModal;
+      mr.querySelector('#csv-bundled').onclick = () => {
+        pending = SEED_CUSTOMERS;
+        mr.querySelector('#csv-info').innerHTML = `Ready to import <strong>${pending.length}</strong> built-in customer records.`;
+      };
+      mr.querySelector('#csv-file').onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const parsed = parseCsvCustomers(await f.text());
+        if (parsed.length > 0) {
+          pending = parsed;
+          mr.querySelector('#csv-info').innerHTML = `Ready to import <strong>${parsed.length}</strong> records from ${escapeHtml(f.name)}.`;
+        }
+      };
+      mr.querySelector('#csv-go').onclick = async () => {
+        const btn = mr.querySelector('#csv-go');
+        btn.disabled = true;
+        btn.textContent = 'Importing...';
+        await bulkImportToCloud(pending);
+        closeModal();
+      };
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /*  Render Views                                                          */
+    /* ---------------------------------------------------------------------- */
+    function renderLogin() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div class="min-h-screen flex flex-col lg:flex-row">
+          <div class="lg:w-[45%] bg-slate-900 text-white px-8 py-12 lg:px-14 flex flex-col justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold">N</div>
+              <span class="font-display text-lg font-semibold">NetDesk ISP</span>
+            </div>
+            <div class="my-12 lg:my-0 max-w-md">
+              <h1 class="text-3xl lg:text-4xl font-semibold leading-tight tracking-tight">Broadband subscriber access and directory management.</h1>
+              <p class="mt-4 text-sm leading-relaxed text-slate-300">Sign in as Admin, or use a Support Admin phone number and 6-digit password for read-only customer lookup.</p>
+              <div class="mt-8 pt-6 border-t border-slate-700 grid grid-cols-2 gap-6">
+                <div><p class="text-xs text-slate-400">Coverage</p><p class="mt-1 font-mono text-xl font-semibold tabular-nums">25 Zones</p></div>
+                <div><p class="text-xs text-slate-400">Directory</p><p class="mt-1 font-mono text-xl font-semibold tabular-nums">${state.customers.length} Lines</p></div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400">NetDesk ISP · Standalone HTML · English &amp; বাংলা</p>
+          </div>
+
+          <div class="flex-1 flex items-center justify-center p-6 sm:p-12">
+            <div class="w-full max-w-[400px]">
+              <h2 class="text-2xl font-semibold text-slate-900">Sign in to your account</h2>
+              <p class="mt-1.5 text-sm text-slate-600 mb-6">Admin uses admin credentials. Support Admins use phone number &amp; 6-digit PIN.</p>
+
+              <form id="login-form" class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                ${state.loginError ? `<div class="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">${escapeHtml(state.loginError)}</div>` : ''}
+                <div class="space-y-1">
+                  <label class="block text-sm font-medium text-slate-700">Phone Number / Username</label>
+                  <input id="l-id" type="text" required placeholder="017XXXXXXXX or admin" class="w-full h-11 px-3.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-sm font-medium text-slate-700">6-Digit Password</label>
+                  <div class="relative">
+                    <input id="l-pw" type="${state.showLoginPass ? 'text' : 'password'}" required placeholder="Enter password or 6-digit PIN" class="w-full h-11 pl-3.5 pr-14 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+                    <button type="button" id="l-toggle" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-900">${state.showLoginPass ? 'Hide' : 'Show'}</button>
+                  </div>
+                </div>
+                <button type="submit" ${state.loginBusy ? 'disabled' : ''} class="w-full h-11 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-lg transition-colors">${state.loginBusy ? 'Verifying...' : 'Sign In'}</button>
+              </form>
+            </div>
+          </div>
+        </div>`;
+
+      const toggleBtn = document.getElementById('l-toggle');
+      toggleBtn.onclick = () => {
+        const pw = document.getElementById('l-pw');
+        state.showLoginPass = !state.showLoginPass;
+        pw.type = state.showLoginPass ? 'text' : 'password';
+        toggleBtn.textContent = state.showLoginPass ? 'Hide' : 'Show';
+      };
+
+      document.getElementById('login-form').onsubmit = async (e) => {
+        e.preventDefault();
+        state.loginError = '';
+        state.loginBusy = true;
+        const idVal = document.getElementById('l-id').value;
+        const pwVal = document.getElementById('l-pw').value;
+        const res = await verifyLogin(idVal, pwVal);
+        state.loginBusy = false;
+        if (!res.ok) {
+          state.loginError = res.error;
+          renderLogin();
+          return;
+        }
+        state.session = { role: res.role, supportPhone: res.supportPhone };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
+        state.activeTab = 'customers';
+        state.searchQuery = '';
+        state.selectedZone = 'ALL';
+        render();
+      };
+    }
+
+    function renderDashboard() {
+      const isReadOnly = state.session.role === 'support';
+      const zoneMap = new Map();
+      for (const c of state.customers) zoneMap.set(c.zone, (zoneMap.get(c.zone) || 0) + 1);
+      const zoneStats = [...zoneMap.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }));
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.customers.filter((c) => {
+        if (state.selectedZone !== 'ALL' && c.zone !== state.selectedZone) return false;
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || c.username.toLowerCase().includes(q);
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      const safePage = Math.min(state.currentPage, totalPages);
+      state.currentPage = safePage;
+      const offset = (safePage - 1) * state.pageSize;
+      const pageRows = filtered.slice(offset, offset + state.pageSize);
+      const missingPhones = state.customers.filter((c) => !c.phone).length;
+      const syncLabel = state.syncMode === 'firestore-live' ? 'Firestore synced' : state.syncMode === 'firestore-empty' ? 'Pre-loaded CSV' : 'Local fallback';
+
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+          <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-blue-700 text-white flex items-center justify-center font-bold text-sm">N</div>
+              <span class="font-display text-base font-semibold whitespace-nowrap">NetDesk ISP</span>
+            </div>
+
+            <div class="hidden sm:block flex-1 max-w-md mx-2">
+              <input id="top-search-desktop" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Search Name, Phone Number, or Username..." class="w-full h-9.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              ${!isReadOnly ? `
+                <button id="nav-fb" type="button" class="hidden md:inline text-sm font-medium text-slate-600 hover:text-slate-900">Firebase</button>
+              ` : ''}
+              <button id="btn-signout" type="button" class="px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg">Sign Out</button>
+            </div>
+          </div>
+          <div class="sm:hidden px-4 pb-3">
+            <input id="top-search-mobile" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Search Name, Phone, or Username..." class="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600" />
+          </div>
+        </header>
+
+        <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+          ${!isReadOnly ? `
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+                <button type="button" id="tab-customers" class="px-3.5 py-1.5 text-sm font-medium rounded-md ${state.activeTab === 'customers' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">Customers (${state.customers.length})</button>
+                <button type="button" id="tab-support" class="px-3.5 py-1.5 text-sm font-medium rounded-md ${state.activeTab === 'support' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">Support Admin (${state.supportAdmins.length})</button>
+              </div>
+              <span class="text-xs font-medium ${state.syncMode === 'firestore-live' ? 'text-emerald-700' : 'text-amber-700'}">${syncLabel}</span>
+            </div>
+          ` : ''}
+
+          ${state.activeTab === 'customers' ? `
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 class="text-2xl font-semibold tracking-tight">${isReadOnly ? 'Customer Information' : 'Admin Panel'}</h1>
+                <p class="text-sm text-slate-600 mt-1">${isReadOnly ? 'Read-only support view' + (state.session.supportPhone ? ' · ' + escapeHtml(state.session.supportPhone) : '') : 'Manage ISP subscribers, zones, and read-only support accounts.'}</p>
+              </div>
+              ${!isReadOnly ? `
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-fb-sm" class="md:hidden px-3 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg">Firebase</button>
+                  <button type="button" id="btn-import" class="px-3.5 py-2 text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50 rounded-lg">Import CSV</button>
+                  <button type="button" id="btn-export" class="px-3.5 py-2 text-sm font-medium bg-white border border-slate-200 hover:bg-slate-50 rounded-lg">Export CSV</button>
+                  <button type="button" id="btn-add-cust" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg">+ Add Customer</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <p class="text-sm text-slate-500 font-medium">Total Customers</p>
+                <p class="mt-2 font-mono text-3xl font-semibold tabular-nums">${state.customers.length}</p>
+                <p class="mt-1 text-xs text-slate-500">${missingPhones > 0 ? missingPhones + ' missing phone number' : 'All phone numbers provided'}</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-5">
+                <p class="text-sm text-slate-500 font-medium">Total Zones</p>
+                <p class="mt-2 font-mono text-3xl font-semibold tabular-nums">${zoneStats.length}</p>
+                <p class="mt-1 text-xs text-slate-500">Populated dynamically</p>
+              </div>
+              ${isReadOnly ? `
+                <div class="bg-white border border-slate-200 rounded-xl p-5">
+                  <p class="text-sm text-slate-500 font-medium">Matching Results</p>
+                  <p class="mt-2 font-mono text-3xl font-semibold tabular-nums">${filtered.length}</p>
+                  <p class="mt-1 text-xs text-slate-500">View-only access enabled</p>
+                </div>
+              ` : `
+                <button type="button" id="card-support" class="bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-5 text-left">
+                  <p class="text-sm text-slate-500 font-medium">Support Admins</p>
+                  <p class="mt-2 font-mono text-3xl font-semibold tabular-nums">${state.supportAdmins.length}</p>
+                  <p class="mt-1 text-xs text-blue-700 font-medium">Manage read-only accounts →</p>
+                </button>
+              `}
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <select id="zone-filter" class="h-9.5 px-3 text-sm bg-slate-50 border border-slate-200 rounded-lg max-w-[260px]">
+                    <option value="ALL">All Zones (${zoneStats.length})</option>
+                    ${zoneStats.map(([z, cnt]) => `<option value="${escapeHtml(z)}" ${state.selectedZone === z ? 'selected' : ''}>${escapeHtml(z)} (${cnt})</option>`).join('')}
+                  </select>
+                  ${(state.searchQuery || state.selectedZone !== 'ALL') ? '<button type="button" id="btn-clear-filter" class="text-xs font-medium text-blue-700 hover:underline">Clear filters</button>' : ''}
+                </div>
+                <div class="flex items-center gap-3 text-xs text-slate-600 tabular-nums">
+                  <span>Showing <strong class="text-slate-900">${filtered.length}</strong> of ${state.customers.length}</span>
+                  <select id="page-size" class="bg-transparent font-medium text-slate-800">
+                    <option value="50" ${state.pageSize === 50 ? 'selected' : ''}>50 rows</option>
+                    <option value="100" ${state.pageSize === 100 ? 'selected' : ''}>100 rows</option>
+                    <option value="1000" ${state.pageSize === 1000 ? 'selected' : ''}>All</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[650px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                      <th class="py-3 pl-5 pr-3 w-16">SL</th>
+                      <th class="py-3 px-3">Name</th>
+                      <th class="py-3 px-3">Phone Number</th>
+                      <th class="py-3 px-3">Username</th>
+                      <th class="py-3 px-3">Zone</th>
+                      ${!isReadOnly ? '<th class="py-3 pl-3 pr-5 text-right w-32">Actions</th>' : ''}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${pageRows.length === 0 ? `<tr><td colspan="${isReadOnly ? 5 : 6}" class="py-12 text-center text-slate-500">No matching customers found.</td></tr>` : pageRows.map((c, idx) => `
+                      <tr class="h-11 hover:bg-slate-50">
+                        <td class="pl-5 pr-3 font-mono text-xs tabular-nums text-slate-400">${offset + idx + 1}</td>
+                        <td class="px-3 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(c.name)}</td>
+                        <td class="px-3 font-mono tabular-nums whitespace-nowrap">${c.phone ? escapeHtml(c.phone) : '<span class="font-sans text-xs text-amber-700">Not provided</span>'}</td>
+                        <td class="px-3 font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHtml(c.username)}</td>
+                        <td class="px-3 text-slate-600 whitespace-nowrap">${escapeHtml(c.zone)}</td>
+                        ${!isReadOnly ? `
+                          <td class="pl-3 pr-5 text-right whitespace-nowrap">
+                            <button type="button" data-edit="${escapeHtml(c.id)}" class="px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-blue-700 hover:bg-blue-50 rounded">Edit</button>
+                            <button type="button" data-del="${escapeHtml(c.id)}" class="px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded">Delete</button>
+                          </td>
+                        ` : ''}
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              ${totalPages > 1 ? `
+                <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                  <span>Page <strong class="text-slate-900">${safePage}</strong> of ${totalPages}</span>
+                  <div class="flex gap-2">
+                    <button type="button" id="pg-prev" ${safePage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40">Previous</button>
+                    <button type="button" id="pg-next" ${safePage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 border border-slate-200 rounded-md disabled:opacity-40">Next</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : `
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 class="text-2xl font-semibold tracking-tight">Support Admin</h1>
+                <p class="text-sm text-slate-600 mt-1">Create read-only accounts with a phone number and 6-digit password. They can only view and search customer info.</p>
+              </div>
+              <button type="button" id="btn-add-support" class="px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap">+ Add Support</button>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[540px]">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                      <th class="py-3 pl-5 pr-3 w-16">SL</th>
+                      <th class="py-3 px-3">Phone Number</th>
+                      <th class="py-3 px-3">6-Digit Password</th>
+                      <th class="py-3 px-3">Access</th>
+                      <th class="py-3 pl-3 pr-5 text-right w-36">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${state.supportAdmins.length === 0 ? '<tr><td colspan="5" class="py-12 text-center text-slate-500">No Support Admin accounts yet. Click "+ Add Support" to create one.</td></tr>' : state.supportAdmins.map((s, idx) => `
+                      <tr class="h-12 hover:bg-slate-50">
+                        <td class="pl-5 pr-3 font-mono text-xs text-slate-400">${idx + 1}</td>
+                        <td class="px-3 font-mono font-medium">${escapeHtml(s.phone)}</td>
+                        <td class="px-3 font-mono text-xs text-emerald-700">
+                          ${state.revealedSupportIds.has(s.id) ? escapeHtml(s.password) : '••••••'}
+                          <button type="button" data-sup-toggle="${escapeHtml(s.id)}" class="ml-2 text-slate-500 hover:text-slate-900 font-sans underline">${state.revealedSupportIds.has(s.id) ? 'Hide' : 'Show'}</button>
+                        </td>
+                        <td class="px-3 text-xs text-slate-600">View only (no edit/delete)</td>
+                        <td class="pl-3 pr-5 text-right whitespace-nowrap">
+                          <button type="button" data-sup-edit="${escapeHtml(s.id)}" class="px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-blue-700 hover:bg-blue-50 rounded">Edit</button>
+                          <button type="button" data-sup-del="${escapeHtml(s.id)}" class="px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 rounded">Delete</button>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        </main>`;
+
+      /* Bind Events */
+      document.getElementById('btn-signout').onclick = () => {
+        state.session = null;
+        sessionStorage.removeItem(SESSION_KEY);
+        render();
+      };
+
+      const bindSearch = (elId) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.oninput = (e) => {
+          state.searchQuery = e.target.value;
+          state.currentPage = 1;
+          if (state.activeTab !== 'customers' && state.searchQuery.trim()) state.activeTab = 'customers';
+          const caret = e.target.selectionStart;
+          render();
+          const next = document.getElementById(elId);
+          if (next) { next.focus(); try { next.setSelectionRange(caret, caret); } catch {} }
+        };
+      };
+      bindSearch('top-search-desktop');
+      bindSearch('top-search-mobile');
+
+      if (!isReadOnly) {
+        const tc = document.getElementById('tab-customers'); if (tc) tc.onclick = () => { state.activeTab = 'customers'; render(); };
+        const ts = document.getElementById('tab-support'); if (ts) ts.onclick = () => { state.activeTab = 'support'; render(); };
+        const cs = document.getElementById('card-support'); if (cs) cs.onclick = () => { state.activeTab = 'support'; render(); };
+        const nfb = document.getElementById('nav-fb'); if (nfb) nfb.onclick = openFirebaseModal;
+        const nfbSm = document.getElementById('btn-fb-sm'); if (nfbSm) nfbSm.onclick = openFirebaseModal;
+        const bi = document.getElementById('btn-import'); if (bi) bi.onclick = openImportCsvModal;
+        const be = document.getElementById('btn-export'); if (be) be.onclick = () => {
+          const blob = new Blob([toCsv(filtered)], { type: 'text/csv;charset=utf-8;' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'isp_customers_export.csv';
+          a.click();
+          showToast(`Exported ${filtered.length} rows.`);
+        };
+        const ba = document.getElementById('btn-add-cust'); if (ba) ba.onclick = () => openCustomerModal(null);
+        const bas = document.getElementById('btn-add-support'); if (bas) bas.onclick = () => openSupportModal(null);
+
+        app.querySelectorAll('[data-edit]').forEach((btn) => {
+          btn.onclick = () => {
+            const c = state.customers.find((x) => x.id === btn.dataset.edit);
+            if (c) openCustomerModal(c);
+          };
+        });
+        app.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.onclick = async () => {
+            const c = state.customers.find((x) => x.id === btn.dataset.del);
+            if (!c) return;
+            await removeCustomerRecord(c.id, c.name);
+            render();
+          };
+        });
+        app.querySelectorAll('[data-sup-toggle]').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.supToggle;
+            if (state.revealedSupportIds.has(id)) state.revealedSupportIds.delete(id);
+            else state.revealedSupportIds.add(id);
+            render();
+          };
+        });
+        app.querySelectorAll('[data-sup-edit]').forEach((btn) => {
+          btn.onclick = () => {
+            const s = state.supportAdmins.find((x) => x.id === btn.dataset.supEdit);
+            if (s) openSupportModal(s);
+          };
+        });
+        app.querySelectorAll('[data-sup-del]').forEach((btn) => {
+          btn.onclick = async () => {
+            const s = state.supportAdmins.find((x) => x.id === btn.dataset.supDel);
+            if (!s) return;
+            await removeSupportRecord(s.id, s.phone);
+            render();
+          };
+        });
+      }
+
+      const zf = document.getElementById('zone-filter');
+      if (zf) zf.onchange = (e) => { state.selectedZone = e.target.value; state.currentPage = 1; render(); };
+      const cf = document.getElementById('btn-clear-filter');
+      if (cf) cf.onclick = () => { state.searchQuery = ''; state.selectedZone = 'ALL'; state.currentPage = 1; render(); };
+      const ps = document.getElementById('page-size');
+      if (ps) ps.onchange = (e) => { state.pageSize = Number(e.target.value); state.currentPage = 1; render(); };
+      const pp = document.getElementById('pg-prev');
+      if (pp) pp.onclick = () => { state.currentPage = Math.max(1, state.currentPage - 1); render(); };
+      const pn = document.getElementById('pg-next');
+      if (pn) pn.onclick = () => { state.currentPage = state.currentPage + 1; render(); };
+    }
+
+    function render() {
+      if (!state.session) renderLogin();
+      else renderDashboard();
+    }
+
+    render();
+    connectLiveSync();
+  </script>
+</body>
+</html>
