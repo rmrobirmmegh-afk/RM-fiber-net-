@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "ISP subscriber record using strictly the 4 core fields in serial order plus optional internal password field.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer full name (supports English and Bangla)."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 25,
+          "pattern": "^$|^[0-9+\\-\\s()]{5,25}$",
+          "description": "Customer mobile number (optional for legacy records like Md Lavlu)."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "PPPoE username (e.g., kr009)."
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Service area or zone name (e.g., Mohon miyar notun hat)."
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 6,
+          "pattern": "^$|^[0-9]{6}$",
+          "description": "Optional legacy 6-digit numeric login PIN (empty string when unused)."
+        }
+      },
+      "required": ["name", "phone", "username", "zone", "password"]
+    },
+    "SupportAdmin": {
+      "title": "SupportAdmin",
+      "description": "Read-only support administrator created by the main Admin using phone number and a 6-digit password.",
+      "type": "object",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]{5,25}$",
+          "description": "Support admin mobile number used for login."
+        },
+        "password": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$",
+          "description": "6-digit numeric password assigned by the main Admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "ISO timestamp when this support admin was created."
+        }
+      },
+      "required": ["phone", "password", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Primary collection of ISP customers synced in real time."
+    },
+    "/support_admins/{supportId}": {
+      "schema": { "$ref": "#/entities/SupportAdmin" },
+      "description": "Read-only Support Admin accounts created and managed by the main Admin."
+    }
+  }
+}

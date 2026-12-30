@@ -1,0 +1,67 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net for all unspecified paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Strict schema validation synchronized verbatim with firebase-blueprint.json
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['name', 'phone', 'username', 'zone', 'password']) &&
+        data.keys().hasOnly(['name', 'phone', 'username', 'zone', 'password']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 25 && data.phone.matches('^$|^[0-9+\\-\\s()]{5,25}$') &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 64 &&
+        data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 100 &&
+        data.password is string && data.password.size() <= 6 && data.password.matches('^$|^[0-9]{6}$');
+    }
+
+    function isValidSupportAdmin(data) {
+      return data.keys().hasAll(['phone', 'password', 'createdAt']) &&
+        data.keys().hasOnly(['phone', 'password', 'createdAt']) &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 25 && data.phone.matches('^[0-9+\\-\\s()]{5,25}$') &&
+        data.password is string && data.password.size() == 6 && data.password.matches('^[0-9]{6}$') &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40;
+    }
+
+    // ISP Customer Directory
+    // Note: Because this app authenticates via admin/admin and phone + 6-digit PIN
+    // directly against Firestore (without Firebase Auth tokens), rules enforce strict ID hardening,
+    // full schema validation, key allowlisting, regex guards, and bounded list limits.
+    // Review and migrate to Firebase Authentication + role-based rules before broad public deployment.
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId);
+      allow list: if request.query.limit != null && request.query.limit <= 1000;
+      allow create: if isValidId(customerId) && isValidCustomer(incoming());
+      allow update: if isValidId(customerId) &&
+        isValidCustomer(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'username', 'zone', 'password']);
+      allow delete: if isValidId(customerId);
+    }
+
+    // Read-only Support Admin Accounts
+    match /support_admins/{supportId} {
+      allow get: if isValidId(supportId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(supportId) && isValidSupportAdmin(incoming());
+      allow update: if isValidId(supportId) &&
+        isValidSupportAdmin(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'password', 'createdAt']);
+      allow delete: if isValidId(supportId);
+    }
+  }
+}

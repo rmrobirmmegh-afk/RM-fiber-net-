@@ -1,0 +1,6 @@
+{
+  "name": "NetDesk ISP",
+  "description": "ISP customer management console and subscriber portal with Firebase Firestore sync, zone filtering, CSV bulk import, and 6-digit PIN login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
